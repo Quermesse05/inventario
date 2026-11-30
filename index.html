@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Inventário</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet">
 <style>
   :root { --bg:#f6f5f2; --card:#fff; --ink:#22211f; --muted:#6b6862; --line:#e2dfd8; --accent:#2f6f5e; --accent-ink:#fff; --danger:#a33b2f; }
   * { box-sizing: border-box; }
@@ -50,12 +52,38 @@
   .linkbtn { background:none; border:0; padding:0; color:var(--accent); cursor:pointer; font:inherit; font-size:.9rem; text-decoration:underline; }
   .pw input { padding-right:90px; }
   .eye { position:absolute; right:6px; top:50%; transform:translateY(-50%); padding:6px 10px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; font:inherit; font-size:.8rem; color:var(--muted); }
+  /* ---- Visual da Quermesse (cores do logótipo) ---- */
+  :root { --bg:#faf6e4; --card:#ffffff; --ink:#3a3a38; --muted:#7a766a; --line:#e8e1bd; --accent:#3d5a2a; --accent-ink:#fff7e0; --danger:#b5442b; }
+  body { background: var(--bg); font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  body::before { content:""; display:block; height:10px; background: linear-gradient(90deg, #3d5a2a 0 33%, #f0a53a 33% 66%, #e07a2f 66% 100%); }
+  main { padding-top: 20px; }
+  .brand { display:flex; align-items:center; gap:14px; }
+  .logo { width:96px; height:96px; border-radius:50%; overflow:hidden; flex-shrink:0; background:#e6dc9a; box-shadow:0 2px 8px rgba(60,50,10,.18); }
+  .logo img { width:100%; height:100%; object-fit:cover; transform: scale(1.45); display:block; }
+  h1 { font-family: "Oswald", "Arial Narrow", sans-serif; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#5a5a58; font-size:2.1rem; margin:0; }
+  section, #app > section { border-radius:16px; border:1px solid var(--line); box-shadow:0 2px 10px rgba(80,70,20,.08); }
+  .tabs button { border-radius:999px; font-family:"Oswald", sans-serif; letter-spacing:.03em; text-transform:uppercase; font-size:.95rem; }
+  h2.sub { font-family:"Oswald", sans-serif; text-transform:uppercase; letter-spacing:.03em; color:#5a5a58; font-size:1.15rem; }
+  input:focus, textarea:focus, select:focus { outline: 3px solid #f0c020; border-color: var(--accent); }
+  button.primary { border-radius:999px; font-family:"Oswald", sans-serif; text-transform:uppercase; letter-spacing:.05em; font-size:1rem; background: var(--accent); }
+  button.primary:hover { background:#2d4420; }
+  button.ghost { border-radius:999px; }
+  .result { background:#fffdf3; border-radius:12px; border-color: var(--line); }
+  .result h2 { font-family:"Oswald", sans-serif; text-transform:uppercase; color:#5a5a58; }
+  .meta strong { color: #3d5a2a; }
+  .item { border-top-color: var(--line); }
+  .msg { color: var(--accent); }
+  .msg.error { color: var(--danger); }
+  @media (max-width: 560px) { .logo { width:72px; height:72px; } h1 { font-size:1.6rem; } }
 </style>
 </head>
 <body>
 <main>
   <header class="top">
-    <h1>Inventário</h1>
+    <div class="brand">
+      <div class="logo"><img src="logo.jpg" alt="Jovens de 05 · Festas de S. Sebastião"></div>
+      <h1>Inventário</h1>
+    </div>
     <div id="user-bar" hidden>
       <span id="who" class="who"></span>
       <button id="logout" class="ghost" type="button">Sair</button>
