@@ -74,6 +74,9 @@
   .item { border-top-color: var(--line); }
   .msg { color: var(--accent); }
   .msg.error { color: var(--danger); }
+  .sold { text-decoration: line-through; color: var(--muted); }
+  .badge { display:inline-block; background:#e07a2f; color:#fff; font-family:"Oswald", sans-serif; font-size:.8rem; padding:3px 10px; border-radius:999px; letter-spacing:.05em; margin-left:8px; vertical-align:middle; }
+  select { margin-bottom:4px; }
   @media (max-width: 560px) { .logo { width:72px; height:72px; } h1 { font-size:1.6rem; } }
 </style>
 </head>
@@ -178,7 +181,13 @@
       </form>
 
       <h2 class="sub" style="margin-top:24px">Todos os itens</h2>
-      <input id="l-filter" placeholder="Filtrar por nome, número ou prateleira">
+      <select id="l-estado">
+        <option value="todos">Todos os itens</option>
+        <option value="por-vender">Ainda não saíram</option>
+        <option value="vendidos">Já saíram (todos)</option>
+        <option value="hoje">Já saíram hoje</option>
+      </select>
+      <input id="l-filter" placeholder="Filtrar por nome, número ou prateleira" style="margin-top:8px">
       <div id="l-items"></div>
     </section>
 
@@ -383,6 +392,26 @@
     return b;
   }
 
+  // ---------- Riscar como vendido (não apaga) ----------
+  function soldButton(it, after) {
+    var b = el("button", it.sold ? "ghost" : "primary", it.sold ? "Desfazer" : "Riscar (já saiu)");
+    b.type = "button";
+    b.style.marginTop = "12px";
+    b.onclick = async function () {
+      b.disabled = true;
+      var upd = it.sold ? { sold: false, sold_at: null } : { sold: true, sold_at: new Date().toISOString() };
+      var r = await sb.from("items").update(upd).eq("id", it.id).select();
+      if (r.error || !r.data || !r.data.length) {
+        say("app-msg", "Não foi possível atualizar: " + (r.error ? r.error.message : "sem permissão"), true);
+        b.disabled = false;
+        return;
+      }
+      say("app-msg", (it.sold ? "Desfeito: " : "Já saiu: ") + it.name + " (nº " + it.number + ").");
+      after();
+    };
+    return b;
+  }
+
   // ---------- Procurar ----------
   async function doSearch() {
     var raw = $("s-number").value.trim();
@@ -394,14 +423,15 @@
     if (!r.data.length) { box.appendChild(el("p", "empty", "Nenhum item com o número " + raw + ".")); return; }
     r.data.forEach(function (it) {
       var card = el("div", "result");
-      card.appendChild(el("h2", null, it.name));
+      card.appendChild(el("h2", it.sold ? "sold" : null, it.name));
+      if (it.sold) card.appendChild(el("span", "badge", "JÁ SAIU"));
       var meta = el("div", "meta");
       var a = el("span"); a.appendChild(document.createTextNode("Número: ")); a.appendChild(el("strong", null, it.number));
       var b = el("span"); b.appendChild(document.createTextNode("Prateleira: ")); b.appendChild(el("strong", null, it.shelf));
       meta.appendChild(a); meta.appendChild(b);
       card.appendChild(meta);
       card.appendChild(el("div", "desc", it.description || "Sem descrição."));
-      if (canManage()) card.appendChild(deleteButton(it, doSearch));
+      if (canManage()) card.appendChild(soldButton(it, doSearch));
       box.appendChild(card);
     });
   }
@@ -419,7 +449,15 @@
     var f = norm($("l-filter").value);
     var box = $("l-items");
     box.textContent = "";
+    var hojeStr = new Date().toDateString();
+    var vendidosHoje = allItems.filter(function (i) { return i.sold && i.sold_at && new Date(i.sold_at).toDateString() === hojeStr; }).length;
+    var totalVendidos = allItems.filter(function (i) { return i.sold; }).length;
+    box.appendChild(el("p", "empty", "Já saíram hoje: " + vendidosHoje + " · Já saíram no total: " + totalVendidos + " · Itens no inventário: " + allItems.length));
+    var estado = $("l-estado").value;
     var list = allItems.filter(function (i) {
+      if (estado === "vendidos" && !i.sold) return false;
+      if (estado === "por-vender" && i.sold) return false;
+      if (estado === "hoje" && !(i.sold && i.sold_at && new Date(i.sold_at).toDateString() === new Date().toDateString())) return false;
       return !f || norm(i.name).indexOf(f) >= 0 || norm(i.number).indexOf(f) >= 0 || norm(i.shelf).indexOf(f) >= 0;
     });
     if (!list.length) {
@@ -429,14 +467,16 @@
     list.forEach(function (it) {
       var row = el("div", "item");
       var info = el("div", "info");
-      info.appendChild(el("strong", null, it.name));
+      info.appendChild(el("strong", it.sold ? "sold" : null, it.name + (it.sold ? "  · JÁ SAIU" : "")));
       info.appendChild(el("span", null, "Nº " + it.number + " · Prateleira " + it.shelf));
       row.appendChild(info);
+      row.appendChild(soldButton(it, loadItems));
       row.appendChild(deleteButton(it, loadItems));
       box.appendChild(row);
     });
   }
   $("l-filter").addEventListener("input", renderList);
+  $("l-estado").addEventListener("change", renderList);
 
   // ---------- Gerir: adicionar (um item ou intervalo) ----------
   $("form-add").addEventListener("submit", async function (e) {
