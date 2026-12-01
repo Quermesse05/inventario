@@ -1,0 +1,637 @@
+:root {
+  --bg: #f6f5f2;
+  --card: #fff;
+  --ink: #22211f;
+  --muted: #6b6862;
+  --line: #e2dfd8;
+  --accent: #2f6f5e;
+  --accent-ink: #fff;
+  --danger: #a33b2f;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+header.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+h1 {
+  font-size: clamp(1.4rem, 3.2vw, 1.9rem);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+/* Barra do utilizador */
+#user-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 6px 8px 6px 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 0 2px 10px rgba(80, 70, 20, 0.08);
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+.who-details {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.avatar {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Oswald", sans-serif;
+  font-size: 1rem;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.avatar.role-admin {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px #e07a2f;
+}
+.avatar.role-gestor {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px #f0c020;
+}
+.who-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  min-width: 0;
+}
+.who-text strong {
+  font-size: 0.95rem;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who-text small {
+  color: var(--muted);
+  font-size: 0.75rem;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who-text small:empty {
+  display: none;
+}
+.role-pill {
+  font-family: "Oswald", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.7rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #efe9c8;
+  color: #5a5a58;
+  white-space: nowrap;
+}
+.role-pill.role-gestor {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.role-pill.role-admin {
+  background: #e07a2f;
+  color: #fff;
+}
+#user-bar .ghost {
+  padding: 6px 14px;
+}
+
+/* Lista de utilizadores */
+.item .left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.item .left .avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 0.9rem;
+  background: #d9d2a8;
+  color: #5a5a58;
+  cursor: default;
+}
+.item.me {
+  background: #fffbe6;
+  border-left: 4px solid #f0c020;
+  padding-left: 12px;
+  border-radius: 10px;
+}
+.item.me .left .avatar {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.item .info span.me-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 9px;
+  background: #f0c020;
+  color: #3a3a38;
+  font-family: "Oswald", sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  vertical-align: middle;
+}
+
+section,
+#app > section {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+section[hidden],
+[hidden] {
+  display: none !important;
+}
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.tabs button {
+  flex: 1;
+  min-width: 120px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  color: var(--ink);
+}
+.tabs button.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+h2.sub {
+  font-size: 1.05rem;
+  margin: 0 0 8px;
+}
+label {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--muted);
+  margin: 12px 0 4px;
+}
+input,
+textarea,
+select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  background: #fff;
+  color: var(--ink);
+}
+textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.searchrow {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+button.primary {
+  margin-top: 16px;
+  padding: 11px 18px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+button.ghost {
+  padding: 8px 12px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.875rem;
+}
+button.ghost:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button.danger {
+  color: var(--danger);
+  border-color: #e9c4bf;
+}
+.msg {
+  margin-top: 12px;
+  font-size: 0.9rem;
+  min-height: 1.2em;
+  color: var(--accent);
+}
+.msg.error {
+  color: var(--danger);
+}
+.result {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 16px;
+  margin-top: 12px;
+  background: #fcfbf9;
+}
+.result h2 {
+  margin: 0 0 8px;
+  font-size: 1.2rem;
+}
+.result .danger {
+  margin-top: 12px;
+}
+.meta {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-bottom: 8px;
+}
+.meta strong {
+  color: var(--ink);
+}
+.desc {
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.item:first-child {
+  border-top: 0;
+}
+.item .info {
+  min-width: 0;
+}
+.item .info span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.controls select {
+  width: auto;
+}
+.empty {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+#l-filter {
+  margin-bottom: 8px;
+}
+.who {
+  font-size: 0.9rem;
+}
+#app-msg:empty,
+#add-msg:empty,
+#auth-msg:empty {
+  display: none;
+}
+.pw {
+  position: relative;
+}
+.linkbtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+}
+.pw input {
+  padding-right: 90px;
+}
+.eye {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+/* ---- Visual da Quermesse (cores do logótipo) ---- */
+:root {
+  --bg: #faf6e4;
+  --card: #ffffff;
+  --ink: #3a3a38;
+  --muted: #7a766a;
+  --line: #e8e1bd;
+  --accent: #3d5a2a;
+  --accent-ink: #fff7e0;
+  --danger: #b5442b;
+}
+body {
+  background: var(--bg);
+  font-family:
+    "Segoe UI",
+    system-ui,
+    -apple-system,
+    Roboto,
+    sans-serif;
+}
+body::before {
+  content: none;
+}
+main {
+  padding-top: 20px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.logo {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #e6dc9a;
+  box-shadow: 0 2px 8px rgba(60, 50, 10, 0.18);
+}
+.logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+h1 {
+  font-family: "Oswald", "Arial Narrow", sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #5a5a58;
+  font-size: 2.1rem;
+  margin: 0;
+}
+section,
+#app > section {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 10px rgba(80, 70, 20, 0.08);
+}
+.tabs button {
+  border-radius: 999px;
+  font-family: "Oswald", sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  font-size: 0.95rem;
+}
+h2.sub {
+  font-family: "Oswald", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #5a5a58;
+  font-size: 1.15rem;
+}
+input:focus,
+textarea:focus,
+select:focus {
+  outline: 3px solid #f0c020;
+  border-color: var(--accent);
+}
+button.primary {
+  border-radius: 999px;
+  font-family: "Oswald", sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 1rem;
+  background: var(--accent);
+}
+button.primary:hover {
+  background: #2d4420;
+}
+button.ghost {
+  border-radius: 999px;
+}
+.result {
+  background: #fffdf3;
+  border-radius: 12px;
+  border-color: var(--line);
+}
+.result h2 {
+  font-family: "Oswald", sans-serif;
+  text-transform: uppercase;
+  color: #5a5a58;
+}
+.meta strong {
+  color: #3d5a2a;
+}
+.item {
+  border-top-color: var(--line);
+}
+.msg {
+  color: var(--accent);
+}
+.msg.error {
+  color: var(--danger);
+}
+.sold {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.badge {
+  display: inline-block;
+  background: #e07a2f;
+  color: #fff;
+  font-family: "Oswald", sans-serif;
+  font-size: 0.8rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.05em;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+select {
+  margin-bottom: 4px;
+}
+
+/* ---------- Mobile ---------- */
+@media (max-width: 560px) {
+  main {
+    padding: 14px 12px 40px;
+  }
+  header.top {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .brand {
+    gap: 10px;
+  }
+  .logo {
+    width: 52px;
+    height: 52px;
+  }
+  h1 {
+    font-size: 1.05rem;
+  }
+  .row {
+    grid-template-columns: 1fr;
+  }
+
+  /* utilizador: só avatar + Sair; detalhes abrem ao tocar no avatar */
+  #user-bar {
+    position: relative;
+    gap: 6px;
+    padding: 4px;
+  }
+  #user-bar .avatar {
+    width: 36px;
+    height: 36px;
+  }
+  #user-bar .ghost {
+    padding: 8px 12px;
+  }
+  .who-details {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    z-index: 20;
+    min-width: 210px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px 14px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 6px 20px rgba(80, 70, 20, 0.18);
+  }
+  #user-bar.open .who-details {
+    display: flex;
+  }
+  .who-text strong,
+  .who-text small {
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  /* geral */
+  section,
+  #app > section {
+    padding: 16px;
+    border-radius: 14px;
+  }
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  } /* evita o zoom automático no iPhone */
+  .tabs {
+    gap: 6px;
+  }
+  .tabs button {
+    min-width: 0;
+    padding: 10px 6px;
+    font-size: 0.8rem;
+  }
+  button.primary {
+    padding: 12px 18px;
+  }
+  button.ghost {
+    padding: 10px 14px;
+  }
+  .result button {
+    width: 100%;
+  }
+
+  /* lista de itens: texto em cima, botões lado a lado */
+  .item {
+    gap: 10px;
+  }
+  .item > .info {
+    flex-basis: 100%;
+  }
+  .item > button {
+    flex: 1 1 140px;
+    margin-top: 0 !important;
+  }
+
+  /* lista de utilizadores: seletor + guardar ocupam a largura toda */
+  .item .left {
+    flex-basis: 100%;
+  }
+  .controls {
+    width: 100%;
+  }
+  .controls select {
+    flex: 1;
+    width: 100%;
+  }
+}
