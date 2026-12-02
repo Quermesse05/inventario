@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventário</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#f6f5f2; --card:#fff; --ink:#22211f; --muted:#6b6862; --line:#e2dfd8; --accent:#2f6f5e; --accent-ink:#fff; --danger:#a33b2f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 800px; margin: 0 auto; padding: 24px 16px 48px; }
+  header.top { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px; }
+  h1 { font-size: 1.5rem; margin: 0; }
+  #user-bar { display:flex; align-items:center; gap:10px; font-size:.9rem; color:var(--muted); }
+  section, #app > section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:16px; }
+  section[hidden], [hidden] { display:none !important; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+  .tabs button { flex:1; min-width: 120px; padding:10px; border:1px solid var(--line); background:var(--card); border-radius:8px; cursor:pointer; font:inherit; color:var(--ink); }
+  .tabs button.active { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+  h2.sub { font-size:1.05rem; margin:0 0 8px; }
+  label { display:block; font-size:.875rem; color:var(--muted); margin:12px 0 4px; }
+  input, textarea, select { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; color:var(--ink); }
+  textarea { min-height: 90px; resize: vertical; }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+  .searchrow { display:grid; grid-template-columns: 1fr auto; gap:12px; align-items:end; }
+  button.primary { margin-top:16px; padding:11px 18px; background:var(--accent); color:var(--accent-ink); border:0; border-radius:8px; font:inherit; font-size:1rem; cursor:pointer; }
+  button.ghost { padding:8px 12px; background:transparent; border:1px solid var(--line); border-radius:8px; cursor:pointer; color:var(--ink); font:inherit; font-size:.875rem; }
+  button.ghost:disabled { opacity:.5; cursor:default; }
+  button.danger { color: var(--danger); border-color: #e9c4bf; }
+  .msg { margin-top:12px; font-size:.9rem; min-height:1.2em; color:var(--accent); }
+  .msg.error { color: var(--danger); }
+  .result { border:1px solid var(--line); border-radius:10px; padding:16px; margin-top:12px; background:#fcfbf9; }
+  .result h2 { margin:0 0 8px; font-size:1.2rem; }
+  .result .danger { margin-top:12px; }
+  .meta { display:flex; gap:16px; flex-wrap:wrap; color:var(--muted); font-size:.9rem; margin-bottom:8px; }
+  .meta strong { color: var(--ink); }
+  .desc { white-space: pre-wrap; line-height:1.5; }
+  .item { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 0; border-top:1px solid var(--line); flex-wrap:wrap; }
+  .item:first-child { border-top:0; }
+  .item .info { min-width:0; }
+  .item .info span { display:block; color:var(--muted); font-size:.875rem; }
+  .controls { display:flex; gap:8px; align-items:center; }
+  .controls select { width:auto; }
+  .empty { color: var(--muted); font-size:.95rem; }
+  #l-filter { margin-bottom:8px; }
+  .who { font-size:.9rem; }
+  #app-msg:empty, #add-msg:empty, #auth-msg:empty { display:none; }
+  .pw { position:relative; }
+  .linkbtn { background:none; border:0; padding:0; color:var(--accent); cursor:pointer; font:inherit; font-size:.9rem; text-decoration:underline; }
+  .pw input { padding-right:90px; }
+  .eye { position:absolute; right:6px; top:50%; transform:translateY(-50%); padding:6px 10px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; font:inherit; font-size:.8rem; color:var(--muted); }
+  /* ---- Visual da Quermesse (cores do logótipo) ---- */
+  :root { --bg:#faf6e4; --card:#ffffff; --ink:#3a3a38; --muted:#7a766a; --line:#e8e1bd; --accent:#3d5a2a; --accent-ink:#fff7e0; --danger:#b5442b; }
+  body { background: var(--bg); font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  body::before { content: none; }
+  main { padding-top: 20px; }
+  .brand { display:flex; align-items:center; gap:14px; }
+  .logo { width:96px; height:96px; border-radius:50%; overflow:hidden; flex-shrink:0; background:#e6dc9a; box-shadow:0 2px 8px rgba(60,50,10,.18); }
+  .logo img { width:100%; height:100%; object-fit:contain; display:block; }
+  h1 { font-family: "Oswald", "Arial Narrow", sans-serif; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#5a5a58; font-size:2.1rem; margin:0; }
+  section, #app > section { border-radius:16px; border:1px solid var(--line); box-shadow:0 2px 10px rgba(80,70,20,.08); }
+  .tabs button { border-radius:999px; font-family:"Oswald", sans-serif; letter-spacing:.03em; text-transform:uppercase; font-size:.95rem; }
+  h2.sub { font-family:"Oswald", sans-serif; text-transform:uppercase; letter-spacing:.03em; color:#5a5a58; font-size:1.15rem; }
+  input:focus, textarea:focus, select:focus { outline: 3px solid #f0c020; border-color: var(--accent); }
+  button.primary { border-radius:999px; font-family:"Oswald", sans-serif; text-transform:uppercase; letter-spacing:.05em; font-size:1rem; background: var(--accent); }
+  button.primary:hover { background:#2d4420; }
+  button.ghost { border-radius:999px; }
+  .result { background:#fffdf3; border-radius:12px; border-color: var(--line); }
+  .result h2 { font-family:"Oswald", sans-serif; text-transform:uppercase; color:#5a5a58; }
+  .meta strong { color: #3d5a2a; }
+  .item { border-top-color: var(--line); }
+  .msg { color: var(--accent); }
+  .msg.error { color: var(--danger); }
+  .sold { text-decoration: line-through; color: var(--muted); }
+  .badge { display:inline-block; background:#e07a2f; color:#fff; font-family:"Oswald", sans-serif; font-size:.8rem; padding:3px 10px; border-radius:999px; letter-spacing:.05em; margin-left:8px; vertical-align:middle; }
+  select { margin-bottom:4px; }
+  @media (max-width: 560px) { .logo { width:72px; height:72px; } h1 { font-size:1.6rem; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="brand">
+      <div class="logo"><img src="logo-circulo.png" alt="Jovens de 05 · Festas de S. Sebastião"></div>
+      <h1>Inventário</h1>
+    </div>
+    <div id="user-bar" hidden>
+      <span id="who" class="who"></span>
+      <button id="logout" class="ghost" type="button">Sair</button>
+    </div>
+  </header>
+
+  <!-- ENTRAR / REGISTAR -->
+  <section id="auth-view" hidden>
+    <div class="tabs">
+      <button id="auth-tab-login" class="active" type="button">Entrar</button>
+      <button id="auth-tab-signup" type="button">Criar conta</button>
+    </div>
+
+    <form id="form-login" autocomplete="on">
+      <label for="l-email">Email</label>
+      <input id="l-email" type="email" required autocomplete="email">
+      <label for="l-pass">Palavra-passe</label>
+      <div class="pw">
+        <input id="l-pass" type="password" required autocomplete="current-password">
+        <button class="eye" type="button" data-target="l-pass">Mostrar</button>
+      </div>
+      <button class="primary" type="submit">Entrar</button>
+      <p><button id="forgot" class="linkbtn" type="button">Esqueci a palavra-passe</button></p>
+    </form>
+
+    <form id="form-signup" autocomplete="on" hidden>
+      <label for="s-email">Email</label>
+      <input id="s-email" type="email" required autocomplete="email">
+      <label for="s-pass">Palavra-passe (mínimo 6 caracteres)</label>
+      <div class="pw">
+        <input id="s-pass" type="password" required minlength="6" autocomplete="new-password">
+        <button class="eye" type="button" data-target="s-pass">Mostrar</button>
+      </div>
+      <button class="primary" type="submit">Criar conta</button>
+    </form>
+
+    <form id="form-newpass" autocomplete="off" hidden>
+      <label for="n-pass">Nova palavra-passe (mínimo 6 caracteres)</label>
+      <div class="pw">
+        <input id="n-pass" type="password" required minlength="6" autocomplete="new-password">
+        <button class="eye" type="button" data-target="n-pass">Mostrar</button>
+      </div>
+      <button class="primary" type="submit">Guardar nova palavra-passe</button>
+    </form>
+
+    <div id="auth-msg" class="msg" role="status"></div>
+  </section>
+
+  <!-- APLICAÇÃO -->
+  <div id="app" hidden>
+    <div id="app-msg" class="msg" role="status"></div>
+
+    <nav class="tabs">
+      <button id="tab-search" class="active" type="button">Procurar</button>
+      <button id="tab-manage" type="button" hidden>Gerir itens</button>
+      <button id="tab-users" type="button" hidden>Utilizadores</button>
+    </nav>
+
+    <!-- PROCURAR (todos) -->
+    <section id="view-search">
+      <h2 class="sub">Procurar pelo número</h2>
+      <label for="s-number">Número do item</label>
+      <div class="searchrow">
+        <input id="s-number" inputmode="numeric" placeholder="Ex.: 104">
+        <button id="s-btn" class="primary" type="button" style="margin-top:0">Procurar</button>
+      </div>
+      <div id="s-result"></div>
+    </section>
+
+    <!-- GERIR ITENS (gestor e admin) -->
+    <section id="view-manage" hidden>
+      <h2 class="sub">Novo item</h2>
+      <form id="form-add" autocomplete="off">
+        <div class="row">
+          <div>
+            <label for="f-name">Nome</label>
+            <input id="f-name" required placeholder="Ex.: Bola">
+          </div>
+          <div>
+            <label for="f-number">Número</label>
+            <input id="f-number" required placeholder="Ex.: 1">
+          </div>
+        </div>
+        <label for="f-shelf">Prateleira</label>
+        <input id="f-shelf" required placeholder="Ex.: B2">
+        <label for="f-end">Número final (opcional, para adicionar um intervalo)</label>
+        <input id="f-end" inputmode="numeric" placeholder="Ex.: 100 — deixe vazio para um só item">
+        <label for="f-desc">Descrição (opcional)</label>
+        <textarea id="f-desc" placeholder="Detalhes do produto, medidas, observações..."></textarea>
+        <button class="primary" type="submit">Guardar</button>
+        <div id="add-msg" class="msg" role="status"></div>
+      </form>
+
+      <h2 class="sub" style="margin-top:24px">Todos os itens</h2>
+      <select id="l-estado">
+        <option value="todos">Todos os itens</option>
+        <option value="por-vender">Ainda não saíram</option>
+        <option value="vendidos">Já saíram (todos)</option>
+        <option value="hoje">Já saíram hoje</option>
+      </select>
+      <input id="l-filter" placeholder="Filtrar por nome, número ou prateleira" style="margin-top:8px">
+      <div id="l-items"></div>
+    </section>
+
+    <!-- UTILIZADORES (só admin) -->
+    <section id="view-users" hidden>
+      <h2 class="sub">Utilizadores e papéis</h2>
+      <p class="empty">Utilizador: só procura. Gestor: adiciona, procura e apaga itens. Administrador: tudo, incluindo gerir utilizadores.</p>
+      <div id="u-list"></div>
+      <div id="users-msg" class="msg" role="status"></div>
+    </section>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  var sb = window.supabase.createClient(
+    "https://hhjqkdyskvsbpdrwlzwy.supabase.co",
+    "sb_publishable_osHd6xlbD4wCTqLnI1AgZQ_h9nqQKpM"
+  );
+  var MAX_RANGE = 1000;
+  var SITE_URL = "https://madalena13.github.io/inventario/";
+  var me = null, role = null, allItems = [];
+
+  function $(id) { return document.getElementById(id); }
+  function norm(s) { return String(s == null ? "" : s).trim().toLowerCase(); }
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function say(id, text, isErr) {
+    var m = $(id);
+    m.textContent = text || "";
+    m.className = "msg" + (isErr ? " error" : "");
+  }
+  function canManage() { return role === "admin" || role === "gestor"; }
+  function roleLabel(r) { return r === "admin" ? "Administrador" : r === "gestor" ? "Gestor" : "Utilizador"; }
+  function traduzir(m) {
+    var map = {
+      "Invalid login credentials": "Email ou palavra-passe incorretos.",
+      "User already registered": "Já existe uma conta com esse email.",
+      "Email not confirmed": "Confirme o email antes de entrar (veja a sua caixa de correio).",
+      "Password should be at least 6 characters.": "A palavra-passe deve ter pelo menos 6 caracteres."
+    };
+    return map[m] || m;
+  }
+  function sortNums(a, b) { return String(a.number).localeCompare(String(b.number), "pt", { numeric: true }); }
+
+  // ---------- Ecrã de entrada ----------
+  function setAuthTab(name) {
+    var isLogin = name === "login";
+    $("form-login").hidden = !isLogin;
+    $("form-signup").hidden = isLogin;
+    $("auth-tab-login").classList.toggle("active", isLogin);
+    $("auth-tab-signup").classList.toggle("active", !isLogin);
+    say("auth-msg", "");
+  }
+  $("auth-tab-login").onclick = function () { setAuthTab("login"); };
+  $("auth-tab-signup").onclick = function () { setAuthTab("signup"); };
+
+  $("form-login").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    say("auth-msg", "A entrar...");
+    var r = await sb.auth.signInWithPassword({ email: $("l-email").value.trim(), password: $("l-pass").value });
+    if (r.error) say("auth-msg", traduzir(r.error.message), true);
+  });
+
+  $("form-signup").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    say("auth-msg", "A criar conta...");
+    var r = await sb.auth.signUp({ email: $("s-email").value.trim(), password: $("s-pass").value, options: { emailRedirectTo: SITE_URL } });
+    if (r.error) { say("auth-msg", traduzir(r.error.message), true); return; }
+    if (!r.data.session) say("auth-msg", "Conta criada. Confirme o email e depois faça login.");
+  });
+
+  document.querySelectorAll(".eye").forEach(function (b) {
+    b.onclick = function () {
+      var inp = $(b.getAttribute("data-target"));
+      var mostrar = inp.type === "password";
+      inp.type = mostrar ? "text" : "password";
+      b.textContent = mostrar ? "Ocultar" : "Mostrar";
+    };
+  });
+
+  $("logout").onclick = function () { sb.auth.signOut(); };
+
+  function showAuth() {
+    $("auth-view").hidden = false;
+    $("app").hidden = true;
+    $("user-bar").hidden = true;
+  }
+  function showApp() {
+    $("auth-view").hidden = true;
+    $("app").hidden = false;
+    $("user-bar").hidden = false;
+    say("auth-msg", "");
+  }
+
+  async function handleSession(session) {
+    if (!session) { me = null; role = null; showAuth(); return; }
+    var user = session.user;
+    var r = await sb.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    if (r.error || !r.data) {
+      showAuth();
+      say("auth-msg", "Não foi possível carregar o seu perfil. Fale com o administrador.", true);
+      await sb.auth.signOut();
+      return;
+    }
+    me = user;
+    role = r.data.role;
+    $("who").textContent = user.email + " · " + roleLabel(role);
+    $("tab-manage").hidden = !canManage();
+    $("tab-users").hidden = role !== "admin";
+    showApp();
+    setTab("search");
+  }
+
+  // Deferido para evitar chamadas ao Supabase dentro do callback de auth
+  var recovering = false;
+
+  function showNewPass() {
+    $("auth-view").hidden = false;
+    $("app").hidden = true;
+    $("user-bar").hidden = true;
+    $("auth-tab-login").parentNode.hidden = true;
+    $("form-login").hidden = true;
+    $("form-signup").hidden = true;
+    $("form-newpass").hidden = false;
+    say("auth-msg", "Escolha uma palavra-passe nova para a sua conta.");
+  }
+
+  $("forgot").onclick = async function () {
+    var email = $("l-email").value.trim();
+    if (!email) { say("auth-msg", "Escreva primeiro o seu email no campo de cima.", true); return; }
+    say("auth-msg", "A enviar email...");
+    var r = await sb.auth.resetPasswordForEmail(email, { redirectTo: SITE_URL });
+    if (r.error) say("auth-msg", traduzir(r.error.message), true);
+    else say("auth-msg", "Se o email estiver registado, vai receber um link para repor a palavra-passe.");
+  };
+
+  $("form-newpass").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var r = await sb.auth.updateUser({ password: $("n-pass").value });
+    if (r.error) { say("auth-msg", traduzir(r.error.message), true); return; }
+    recovering = false;
+    $("n-pass").value = "";
+    $("form-newpass").hidden = true;
+    $("form-login").hidden = false;
+    $("auth-tab-login").parentNode.hidden = false;
+    var s = await sb.auth.getSession();
+    handleSession(s.data.session);
+    say("auth-msg", "Palavra-passe alterada com sucesso.");
+  });
+
+  sb.auth.onAuthStateChange(function (event, session) {
+    if (event === "PASSWORD_RECOVERY") {
+      recovering = true;
+      setTimeout(showNewPass, 0);
+      return;
+    }
+    setTimeout(function () { if (!recovering) handleSession(session); }, 0);
+  });
+
+  // ---------- Separadores ----------
+  var VIEWS = ["search", "manage", "users"];
+  function setTab(name) {
+    VIEWS.forEach(function (k) {
+      $("view-" + k).hidden = k !== name;
+      $("tab-" + k).classList.toggle("active", k === name);
+    });
+    say("app-msg", "");
+    if (name === "manage") loadItems();
+    if (name === "users") loadUsers();
+  }
+  $("tab-search").onclick = function () { setTab("search"); };
+  $("tab-manage").onclick = function () { setTab("manage"); };
+  $("tab-users").onclick = function () { setTab("users"); };
+
+  // ---------- Botão de apagar (reutilizado) ----------
+  function deleteButton(it, after) {
+    var b = el("button", "ghost danger", "Apagar este item");
+    b.type = "button";
+    var armed = false;
+    b.onclick = async function () {
+      if (!armed) {
+        armed = true;
+        b.textContent = "Confirmar: apagar " + it.name + " (nº " + it.number + ")";
+        return;
+      }
+      b.disabled = true;
+      var r = await sb.from("items").delete().eq("id", it.id);
+      if (r.error) {
+        say("app-msg", "Não foi possível apagar: " + r.error.message, true);
+        b.disabled = false;
+        return;
+      }
+      say("app-msg", "Item apagado: " + it.name + " (nº " + it.number + ").");
+      after();
+    };
+    return b;
+  }
+
+  // ---------- Riscar como vendido (não apaga) ----------
+  function soldButton(it, after) {
+    var b = el("button", it.sold ? "ghost" : "primary", it.sold ? "Desfazer" : "Riscar (já saiu)");
+    b.type = "button";
+    b.style.marginTop = "12px";
+    b.onclick = async function () {
+      b.disabled = true;
+      var upd = it.sold ? { sold: false, sold_at: null } : { sold: true, sold_at: new Date().toISOString() };
+      var r = await sb.from("items").update(upd).eq("id", it.id).select();
+      if (r.error || !r.data || !r.data.length) {
+        say("app-msg", "Não foi possível atualizar: " + (r.error ? r.error.message : "sem permissão"), true);
+        b.disabled = false;
+        return;
+      }
+      say("app-msg", (it.sold ? "Desfeito: " : "Já saiu: ") + it.name + " (nº " + it.number + ").");
+      after();
+    };
+    return b;
+  }
+
+  // ---------- Procurar ----------
+  async function doSearch() {
+    var raw = $("s-number").value.trim();
+    var box = $("s-result");
+    box.textContent = "";
+    if (!raw) { box.appendChild(el("p", "empty", "Escreva um número para procurar.")); return; }
+    var r = await sb.from("items").select("*").eq("number", raw);
+    if (r.error) { say("app-msg", "Erro na procura: " + r.error.message, true); return; }
+    if (!r.data.length) { box.appendChild(el("p", "empty", "Nenhum item com o número " + raw + ".")); return; }
+    r.data.forEach(function (it) {
+      var card = el("div", "result");
+      card.appendChild(el("h2", it.sold ? "sold" : null, it.name));
+      if (it.sold) card.appendChild(el("span", "badge", "JÁ SAIU"));
+      var meta = el("div", "meta");
+      var a = el("span"); a.appendChild(document.createTextNode("Número: ")); a.appendChild(el("strong", null, it.number));
+      var b = el("span"); b.appendChild(document.createTextNode("Prateleira: ")); b.appendChild(el("strong", null, it.shelf));
+      meta.appendChild(a); meta.appendChild(b);
+      card.appendChild(meta);
+      card.appendChild(el("div", "desc", it.description || "Sem descrição."));
+      if (canManage()) card.appendChild(soldButton(it, doSearch));
+      box.appendChild(card);
+    });
+  }
+  $("s-btn").onclick = doSearch;
+  $("s-number").addEventListener("keydown", function (e) { if (e.key === "Enter") doSearch(); });
+
+  // ---------- Gerir: lista ----------
+  async function loadItems() {
+    var r = await sb.from("items").select("*");
+    if (r.error) { say("app-msg", "Erro ao carregar itens: " + r.error.message, true); return; }
+    allItems = r.data.sort(sortNums);
+    renderList();
+  }
+  function renderList() {
+    var f = norm($("l-filter").value);
+    var box = $("l-items");
+    box.textContent = "";
+    var hojeStr = new Date().toDateString();
+    var vendidosHoje = allItems.filter(function (i) { return i.sold && i.sold_at && new Date(i.sold_at).toDateString() === hojeStr; }).length;
+    var totalVendidos = allItems.filter(function (i) { return i.sold; }).length;
+    box.appendChild(el("p", "empty", "Já saíram hoje: " + vendidosHoje + " · Já saíram no total: " + totalVendidos + " · Itens no inventário: " + allItems.length));
+    var estado = $("l-estado").value;
+    var list = allItems.filter(function (i) {
+      if (estado === "vendidos" && !i.sold) return false;
+      if (estado === "por-vender" && i.sold) return false;
+      if (estado === "hoje" && !(i.sold && i.sold_at && new Date(i.sold_at).toDateString() === new Date().toDateString())) return false;
+      return !f || norm(i.name).indexOf(f) >= 0 || norm(i.number).indexOf(f) >= 0 || norm(i.shelf).indexOf(f) >= 0;
+    });
+    if (!list.length) {
+      box.appendChild(el("p", "empty", allItems.length ? "Nada corresponde ao filtro." : "Ainda não há itens."));
+      return;
+    }
+    list.forEach(function (it) {
+      var row = el("div", "item");
+      var info = el("div", "info");
+      info.appendChild(el("strong", it.sold ? "sold" : null, it.name + (it.sold ? "  · JÁ SAIU" : "")));
+      info.appendChild(el("span", null, "Nº " + it.number + " · Prateleira " + it.shelf));
+      row.appendChild(info);
+      row.appendChild(soldButton(it, loadItems));
+      row.appendChild(deleteButton(it, loadItems));
+      box.appendChild(row);
+    });
+  }
+  $("l-filter").addEventListener("input", renderList);
+  $("l-estado").addEventListener("change", renderList);
+
+  // ---------- Gerir: adicionar (um item ou intervalo) ----------
+  $("form-add").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    if (!canManage()) return;
+    var name = $("f-name").value.trim();
+    var number = $("f-number").value.trim();
+    var endRaw = $("f-end").value.trim();
+    var shelf = $("f-shelf").value.trim();
+    var desc = $("f-desc").value.trim();
+    if (!name || !number || !shelf) { say("add-msg", "Preencha nome, número e prateleira.", true); return; }
+
+    var nums = [];
+    if (endRaw) {
+      if (!/^\d+$/.test(number) || !/^\d+$/.test(endRaw)) {
+        say("add-msg", "Para um intervalo, os números têm de ser só algarismos.", true); return;
+      }
+      var s = parseInt(number, 10), t = parseInt(endRaw, 10);
+      if (t < s) { say("add-msg", "O número final tem de ser maior ou igual ao inicial.", true); return; }
+      if (t - s >= MAX_RANGE) { say("add-msg", "Intervalo demasiado grande (máximo 1000 itens de cada vez).", true); return; }
+      for (var n = s; n <= t; n++) nums.push(String(n));
+    } else {
+      nums.push(number);
+    }
+
+    say("add-msg", "A verificar números...");
+    var ex = await sb.from("items").select("number").in("number", nums);
+    if (ex.error) { say("add-msg", "Erro: " + ex.error.message, true); return; }
+    if (ex.data.length) {
+      var taken = ex.data.map(function (x) { return x.number; });
+      say("add-msg", "Já existem itens com os números: " + taken.slice(0, 10).join(", ") + (taken.length > 10 ? " ..." : "") + ". Nada foi guardado.", true);
+      return;
+    }
+
+    var rows = nums.map(function (x) {
+      return { name: name, number: x, shelf: shelf, description: desc, created_by: me.id };
+    });
+    var ins = await sb.from("items").insert(rows);
+    if (ins.error) { say("add-msg", "Não foi possível guardar: " + ins.error.message, true); return; }
+
+    say("add-msg", nums.length === 1
+      ? "Item guardado: " + name + " (nº " + number + ", " + shelf + ")."
+      : nums.length + " itens guardados: " + name + " (nº " + number + " a " + endRaw + ", " + shelf + ").");
+    $("form-add").reset();
+    $("f-name").focus();
+    loadItems();
+  });
+
+  // ---------- Utilizadores (só admin) ----------
+  async function loadUsers() {
+    var box = $("u-list");
+    box.textContent = "";
+    var r = await sb.from("profiles").select("id,email,role").order("email");
+    if (r.error) { say("users-msg", "Erro: " + r.error.message, true); return; }
+    r.data.forEach(function (p) {
+      var isMe = p.id === me.id;
+      var row = el("div", "item");
+      var info = el("div", "info");
+      info.appendChild(el("strong", null, p.email || "(sem email)"));
+      if (isMe) info.appendChild(el("span", null, "É a sua conta"));
+      row.appendChild(info);
+
+      var sel = document.createElement("select");
+      [["utilizador", "Utilizador"], ["gestor", "Gestor"], ["admin", "Administrador"]].forEach(function (o) {
+        var op = document.createElement("option");
+        op.value = o[0];
+        op.textContent = o[1];
+        if (o[0] === p.role) op.selected = true;
+        sel.appendChild(op);
+      });
+      sel.disabled = isMe;
+
+      var save = el("button", "ghost", "Guardar");
+      save.type = "button";
+      save.disabled = isMe;
+      save.onclick = async function () {
+        var u = await sb.from("profiles").update({ role: sel.value }).eq("id", p.id).select();
+        if (u.error) { say("users-msg", "Erro: " + u.error.message, true); return; }
+        if (!u.data || !u.data.length) { say("users-msg", "Não foi possível alterar o papel.", true); return; }
+        say("users-msg", (p.email || "Utilizador") + " passou a " + roleLabel(sel.value) + ".");
+      };
+
+      var controls = el("div", "controls");
+      controls.appendChild(sel);
+      controls.appendChild(save);
+      row.appendChild(controls);
+      box.appendChild(row);
+    });
+  }
+})();
+</script>
+</body>
+</html>
