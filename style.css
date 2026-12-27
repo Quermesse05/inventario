@@ -263,6 +263,8 @@ button.ghost {
   color: var(--ink);
   font: inherit;
   font-size: 0.875rem;
+  display: inline-flex;
+  align-items: center;
 }
 button.ghost:disabled {
   opacity: 0.5;
@@ -505,7 +507,7 @@ button.ghost {
   color: var(--muted);
 }
 .badge {
-  display: inline-block;
+  display: inline;
   background: #e07a2f;
   color: #fff;
   font-family: "Oswald", sans-serif;
@@ -574,6 +576,138 @@ select {
 .msg.error:not(:empty)::before {
   content: "!";
   background: var(--danger);
+}
+
+.result-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.result-title h2 {
+  margin: 0;
+}
+
+.result-title .badge {
+  margin-left: 0;
+}
+
+/* Importar do Excel */
+.sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.sub-row h2.sub,
+.sub-row button.primary {
+  margin: 0;
+}
+#imp-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#imp-msg:empty {
+  display: none;
+}
+#imp-panel {
+  margin-top: 16px;
+  padding: 16px;
+  background: #fffdf3;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+#imp-panel h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+.imp-block {
+  margin-top: 16px;
+}
+.imp-block.bad h3 {
+  color: var(--danger);
+}
+.imp-block ul {
+  max-height: 220px;
+  margin: 0;
+  padding-left: 20px;
+  overflow: auto;
+}
+.imp-block summary {
+  padding: 10px 0;
+  cursor: pointer;
+}
+.imp-scroll {
+  max-height: 360px;
+  overflow: auto;
+}
+.imp-block fieldset {
+  min-width: 0;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.imp-block legend {
+  padding: 0 6px;
+  font-weight: 600;
+}
+.imp-block fieldset label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 0;
+  color: var(--ink);
+  cursor: pointer;
+}
+.imp-block input[type="radio"] {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+.imp-block table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.imp-block th,
+.imp-block td {
+  padding: 6px 10px 6px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+.imp-block th {
+  white-space: nowrap;
+}
+.imp-block td {
+  min-width: 60px;
+}
+.imp-status {
+  margin: 16px 0 0;
+  font-weight: 600;
+}
+.imp-status:empty {
+  display: none;
+}
+.imp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.imp-actions button.primary {
+  margin-top: 0;
+}
+.imp-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* ---------- Mobile ---------- */

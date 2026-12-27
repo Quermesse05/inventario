@@ -6,10 +6,12 @@ Inventory web app for a "Quermesse" (raffle/charity stall): look up an item by n
 
 ## Running
 
-Static site with no build step, dependencies, linter or tests. Serve the folder and open `index.html`, e.g. `python -m http.server 8000`.
+Static site with no build step or linter. Serve the folder and open `index.html`, e.g. `python -m http.server 8000`.
 
 - There is only one backend configured: running locally reads and writes the same Supabase project as the deployed site.
 - Signup confirmation and password-reset emails redirect to the hard-coded `SITE_URL` in `script.js` (a GitHub Pages URL), not to localhost.
+
+Tests live in `testes/`, which is git-ignored on purpose (not published), so it may be missing in a fresh clone. They drive the installed Chrome against a simulated Supabase: `cd testes && npm install && node correr.js [filter]`, e.g. `node correr.js importar`.
 
 ## Architecture
 
@@ -44,6 +46,13 @@ Constraints: Supabase Free plan, no Realtime. Other devices are kept in sync by 
 - Functions in `LOADERS` return an error or nothing, keep the current data on failure, and discard stale responses by comparing `seq`.
 - `fetchAllItems` pages by last `id` and works with any "Max rows" setting. Search repeats `lastSearch`, not the text in the input.
 - Render lists with `draw(box, name, entries)`, which replaces only rows whose `sig` changed. State that must survive a redraw lives outside the DOM (`armed` for delete confirmation, `pendingRoles` for unsaved roles).
+
+### Excel import
+
+- Flow: `prepareImport` (load library, read, `parseSheet`, `compareWithInventory`) → `renderPreview` → `runImport` → `renderReport`. Nothing is written before the confirm button.
+- `read-excel-file` is loaded from the CDN on first use, with a pinned version and an integrity hash. Changing the version means changing `XLSX_HASH` too. Cells with Excel errors arrive as empty.
+- Repeated numbers are never resolved silently: existing items are kept unless the user chooses to replace them, and rows repeated inside the file need a choice. Replacing updates name, shelf and (if the column exists) description, never `sold`.
+- `runImport` re-reads the inventory before writing, inserts in batches and stops at the first error, then re-reads to find out what was actually saved. After each `await`, check `alive()`.
 
 ### Conventions in `script.js`
 
