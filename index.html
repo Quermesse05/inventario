@@ -96,7 +96,13 @@
 
     <!-- GERIR ITENS (gestor e admin) -->
     <section id="view-manage" hidden>
-      <h2 class="sub">Novo item</h2>
+      <div class="sub-row">
+        <h2 class="sub">Novo item</h2>
+        <button id="imp-btn" class="primary" type="button">Importar Excel</button>
+      </div>
+      <input id="imp-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="Ficheiro Excel" hidden>
+      <div id="imp-msg" class="msg" role="status"></div>
+      <div id="imp-panel" hidden></div>
       <form id="form-add" autocomplete="off">
         <div class="row">
           <div>

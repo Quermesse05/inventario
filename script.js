@@ -27,6 +27,7 @@
     var itemsLoaded = false, lastSearch = null, results = null, currentTab = "search";
     var armed = {};        // itens à espera da confirmação de apagar
     var pendingRoles = {}; // papéis escolhidos mas ainda por guardar
+    var imp = null, importSeq = 0; // importação do Excel em curso
     var drawn = {};        // linhas já desenhadas em cada lista
     var seq = { search: 0, manage: 0, users: 0, role: 0 }; // para ignorar respostas antigas
 
@@ -236,6 +237,7 @@
         $("l-filter").value = "";
         $("l-estado").value = "todos";
         $("form-add").reset();
+        resetImport();
         ["app-msg", "add-msg", "users-msg"].forEach(function (id) { say(id, ""); });
         ["who-avatar", "who-name", "who-email", "who-role"].forEach(function (id) { $(id).textContent = ""; });
         closeMenu();
@@ -337,7 +339,7 @@
         var before = role;
         showProfile(r.data);
         if (role === before) return;
-        if (!canManage()) { seq.manage++; allItems = []; itemsLoaded = false; armed = {}; draw($("l-items"), "manage", []); }
+        if (!canManage()) { seq.manage++; allItems = []; itemsLoaded = false; armed = {}; draw($("l-items"), "manage", []); resetImport(); }
         if (role !== "admin") { seq.users++; pendingRoles = {}; draw($("u-list"), "users", []); }
         if ($("tab-" + currentTab).hidden) setTab("search");
         else if (currentTab === "search") renderSearch();
@@ -554,8 +556,14 @@
     }
     function resultCard(it) {
         var card = el("div", "result");
-        card.appendChild(el("h2", it.sold ? "sold" : null, it.name));
-        if (it.sold) card.appendChild(el("span", "badge", "JÁ SAIU"));
+        var title = el("div", "result-title");
+        title.appendChild(el("h2", it.sold ? "sold" : null, it.name));
+
+        if (it.sold) {
+            title.appendChild(el("span", "badge", "JÁ SAIU"));
+        }
+
+        card.appendChild(title);
         var meta = el("div", "meta");
         var a = el("span"); a.appendChild(document.createTextNode("Número: ")); a.appendChild(el("strong", null, it.number));
         var b = el("span"); b.appendChild(document.createTextNode("Prateleira: ")); b.appendChild(el("strong", null, it.shelf));
@@ -571,10 +579,10 @@
     // ---------- Gerir: lista ----------
     // Página a página a partir do último id: funciona com qualquer "Max rows" e não salta
     // linhas se alguém apagar itens a meio
-    async function fetchAllItems(isCurrent) {
+    async function fetchAllItems(isCurrent, cols) {
         var all = [];
         while (isCurrent()) {
-            var q = sb.from("items").select("id,number,name,shelf,sold,sold_at", { count: "exact" }).order("id").limit(PAGE_SIZE);
+            var q = sb.from("items").select(cols || "id,number,name,shelf,sold,sold_at", { count: "exact" }).order("id").limit(PAGE_SIZE);
             if (all.length) q = q.gt("id", all[all.length - 1].id);
             var r = await q;
             if (r.error) return r;
@@ -678,6 +686,433 @@
         notify({ type: "data" });
         loadItems();
     });
+
+    // ---------- Gerir: importar do Excel ----------
+    // Biblioteca carregada só ao escolher um ficheiro. "integrity" impede que corra uma versão adulterada.
+    var XLSX_SRC = "https://cdn.jsdelivr.net/npm/read-excel-file@9.3.32/bundle/read-excel-file.min.js";
+    var XLSX_HASH = "sha384-GmSnioUHKlhBBGNHvC8fLZRgn/7RkHezxajtackuxzWioX1Tz0tKG1pcSwFA6UKR";
+    var IMPORT_MAX_BYTES = 5 * 1024 * 1024, IMPORT_MAX_ROWS = 5000, IMPORT_BATCH = 500;
+    var IMPORT_COLS = "id,number,name,shelf,description,sold,created_by";
+    var IMPORT_HEADERS = {
+        numero: "number", n: "number", num: "number", "numero do item": "number",
+        nome: "name", "nome do item": "name",
+        prateleira: "shelf",
+        descricao: "description"
+    };
+    var IMPORT_LABELS = { number: "Número", name: "Nome", shelf: "Prateleira", description: "Descrição" };
+    var xlsxLoading = null;
+
+    function loadXlsxLib() {
+        if (window.readXlsxFile) return Promise.resolve();
+        if (!xlsxLoading) xlsxLoading = new Promise(function (ok, fail) {
+            var s = document.createElement("script");
+            s.src = XLSX_SRC;
+            s.integrity = XLSX_HASH;
+            s.crossOrigin = "anonymous";
+            s.onload = ok;
+            s.onerror = function () {
+                s.remove();
+                xlsxLoading = null; // para se poder tentar de novo
+                fail(new Error("Não foi possível carregar o leitor de Excel. Verifique a ligação e tente novamente."));
+            };
+            document.head.appendChild(s);
+        });
+        return xlsxLoading;
+    }
+
+    function resetImport() {
+        imp = null;
+        importSeq++;
+        $("imp-btn").disabled = false;
+        $("imp-panel").textContent = "";
+        $("imp-panel").hidden = true;
+        say("imp-msg", "");
+    }
+
+    $("imp-btn").onclick = function () { $("imp-file").click(); };
+    $("imp-file").onchange = async function () {
+        var file = this.files[0];
+        this.value = ""; // permite escolher outra vez o mesmo ficheiro
+        if (!file || !canManage() || (imp && imp.saving)) return;
+        resetImport();
+        var n = importSeq;
+        $("imp-btn").disabled = true;
+        say("imp-msg", "A ler o ficheiro...");
+        try {
+            var job = await prepareImport(file, function () { return n === importSeq && canManage(); });
+            if (n !== importSeq || !job) return;
+            say("imp-msg", "");
+            $("imp-btn").disabled = false;
+            imp = job;
+            renderPreview();
+        } catch (e) {
+            if (n !== importSeq) return;
+            $("imp-btn").disabled = false;
+            say("imp-msg", importError(e), true);
+        }
+    };
+    function importError(e) {
+        if (e.code === "NO_DATA") return "O ficheiro está vazio.";
+        if (e.code || e.name === "InvalidSpreadsheetError") return "O ficheiro não é um .xlsx válido. No Excel, use \"Guardar como\" e escolha \"Livro do Excel (.xlsx)\".";
+        return e.message;
+    }
+
+    async function prepareImport(file, isCurrent) {
+        if (!/\.xlsx$/i.test(file.name)) throw new Error("Só são aceites ficheiros .xlsx. No Excel, use \"Guardar como\" e escolha \"Livro do Excel (.xlsx)\".");
+        if (file.size > IMPORT_MAX_BYTES) throw new Error("O ficheiro é demasiado grande (máximo 5 MB).");
+        await loadXlsxLib();
+        var sheets = await window.readXlsxFile(file);
+        var job = parseSheet(sheets[0].data);
+        job.file = file.name;
+        if (sheets.length > 1) job.notes.unshift("Só foi lida a primeira folha (\"" + sheets[0].sheet + "\").");
+        if (!isCurrent()) return null;
+        var err = await authError();
+        var r = err ? { error: err } : await fetchAllItems(isCurrent, IMPORT_COLS);
+        if (!isCurrent()) return null;
+        if (r.error) throw new Error("Não foi possível comparar com o inventário: " + failReason(r.error) + ".");
+        compareWithInventory(job, r.data);
+        return job;
+    }
+
+    // Lê os títulos e valida cada linha
+    function parseSheet(data) {
+        function blank(row) { return row.every(function (c) { return c === null || String(c).trim() === ""; }); }
+        var top = data.findIndex(function (row) { return !blank(row); });
+        if (top < 0) throw new Error("A primeira folha do ficheiro está vazia.");
+        var cols = {}, ignored = [], job = { rows: [], problems: [], notes: [], saving: false };
+        data[top].forEach(function (c, i) {
+            var title = String(c === null ? "" : c).trim();
+            if (!title) return;
+            var key = title.normalize("NFD").toLowerCase().replace(/[^a-z0-9 ]/g, "").trim();
+            var field = IMPORT_HEADERS.hasOwnProperty(key) ? IMPORT_HEADERS[key] : null;
+            if (!field) ignored.push(title);
+            else if (field in cols) throw new Error("A coluna \"" + IMPORT_LABELS[field] + "\" aparece mais do que uma vez.");
+            else cols[field] = i;
+        });
+        var missing = ["number", "name", "shelf"].filter(function (f) { return !(f in cols); });
+        if (missing.length) throw new Error("Falta no ficheiro: " + missing.map(function (f) { return IMPORT_LABELS[f]; }).join(", ") + ". Os títulos das colunas têm de estar na primeira linha preenchida.");
+        if (ignored.length) job.notes.push("Colunas ignoradas: " + ignored.join(", ") + ".");
+        job.hasDesc = "description" in cols;
+
+        var filled = 0;
+        data.slice(top + 1).forEach(function (cells, i) {
+            if (blank(cells)) return;
+            if (++filled > IMPORT_MAX_ROWS) throw new Error("O ficheiro tem demasiadas linhas (máximo " + IMPORT_MAX_ROWS + ").");
+            var row = { line: top + i + 2, description: "" }, errors = [];
+            Object.keys(cols).forEach(function (f) {
+                var v = cells[cols[f]];
+                if (v === undefined) v = null;
+                if (v instanceof Date) errors.push(IMPORT_LABELS[f] + " está como data; formate a célula como texto");
+                else if (typeof v === "boolean") errors.push(IMPORT_LABELS[f] + " está como verdadeiro/falso; formate a célula como texto");
+                else {
+                    row[f] = v === null ? "" : String(v).trim();
+                    if (!row[f] && f !== "description") errors.push("falta " + IMPORT_LABELS[f].toLowerCase() + " (célula vazia ou com erro)");
+                    if (f === "number" && row[f] && (typeof v === "number" ? !Number.isSafeInteger(v) || v < 0 : /^-|^\d+[.,]\d+$/.test(row[f])))
+                        errors.push("número inválido (" + row[f] + ")");
+                }
+            });
+            if (errors.length) job.problems.push("Linha " + row.line + ": " + errors.join("; ") + ".");
+            else job.rows.push(row);
+        });
+        if (!filled) throw new Error("O ficheiro só tem os títulos, sem itens.");
+        return job;
+    }
+
+    function byNumber(list) {
+        var m = new Map();
+        list.forEach(function (x) {
+            var k = String(x.number).trim();
+            if (m.has(k)) m.get(k).push(x); else m.set(k, [x]);
+        });
+        return m;
+    }
+    function sameItem(it, row, hasDesc) {
+        return String(it.name).trim() === row.name && String(it.shelf).trim() === row.shelf &&
+            (!hasDesc || String(it.description || "").trim() === row.description);
+    }
+
+    // Separa os itens novos, os iguais aos que já existem e os repetidos, que precisam de uma escolha
+    function compareWithInventory(job, items) {
+        var existing = byNumber(items), groups = byNumber(job.rows), plain = new Map();
+        job.ready = []; job.same = []; job.repeated = [];
+        function remember(num) {
+            if (!/^\d+$/.test(num)) return;
+            var k = num.replace(/^0+(?=\d)/, "");
+            if (!plain.has(k)) plain.set(k, new Set());
+            plain.get(k).add(num);
+        }
+        existing.forEach(function (_, num) { remember(num); });
+        groups.forEach(function (rows, num) {
+            remember(num);
+            var found = existing.get(num) || [];
+            if (rows.length === 1 && !found.length) job.ready.push(rows[0]);
+            else if (rows.length === 1 && found.length === 1 && sameItem(found[0], rows[0], job.hasDesc)) job.same.push(num);
+            // Se já existe, por omissão mantém-se o atual; se só se repete no ficheiro, é preciso escolher
+            else job.repeated.push({ number: num, rows: rows, existing: found, choice: found.length ? "none" : null });
+        });
+        plain.forEach(function (nums) {
+            var list = Array.from(nums);
+            if (list.length > 1 && list.some(function (x) { return groups.has(x); }))
+                job.notes.push("Atenção: " + list.join(" e ") + " são tratados como números diferentes.");
+        });
+    }
+
+    function importPlan(job) {
+        var plan = { inserts: job.ready.slice(), replaces: [], undecided: 0 };
+        job.repeated.forEach(function (g) {
+            if (g.choice === null) plan.undecided++;
+            else if (g.choice !== "none") {
+                var row = g.rows[g.choice];
+                if (g.existing.length) plan.replaces.push({ row: row, item: g.existing[0] });
+                else plan.inserts.push(row);
+            }
+        });
+        return plan;
+    }
+
+    // ----- Pré-visualização
+    function plural(n, one, many) { return n + " " + (n === 1 ? one : many); }
+    function describe(x) {
+        return x.name + " · Prateleira " + x.shelf + (x.description ? " · " + x.description : "") + (x.sold ? " · JÁ SAIU" : "");
+    }
+    function listBlock(title, lines, cls) {
+        var d = el("div", "imp-block" + (cls ? " " + cls : ""));
+        d.appendChild(el("h3", null, title));
+        var ul = el("ul");
+        lines.forEach(function (t) { ul.appendChild(el("li", null, t)); });
+        d.appendChild(ul);
+        return d;
+    }
+    function button(cls, text, onclick) {
+        var b = el("button", cls, text);
+        b.type = "button";
+        b.onclick = onclick;
+        return b;
+    }
+
+    function repeatedBlock(job, changed) {
+        var d = el("div", "imp-block");
+        d.appendChild(el("h3", null, "Números repetidos (" + job.repeated.length + ")"));
+        d.appendChild(el("p", "empty", "Escolha o que fazer em cada um. Os que já existem no inventário mantêm-se, a não ser que escolha substituir."));
+        var radios = [];
+        function choose(fn) {
+            radios.forEach(function (r) { if (fn(r.group) === r.value) { r.input.checked = true; r.group.choice = r.value; } });
+            changed();
+        }
+        var bulk = el("div", "imp-actions");
+        if (job.repeated.some(function (g) { return g.existing.length === 1 && g.rows.length === 1; })) {
+            bulk.appendChild(button("ghost", "Substituir todos os que já existem", function () {
+                choose(function (g) { return g.existing.length === 1 && g.rows.length === 1 ? 0 : undefined; });
+            }));
+            bulk.appendChild(button("ghost", "Manter todos os que já existem", function () {
+                choose(function (g) { return g.existing.length ? "none" : undefined; });
+            }));
+        }
+        if (bulk.firstChild) d.appendChild(bulk);
+        var box = el("div", "imp-scroll");
+        job.repeated.forEach(function (g, gi) {
+            var f = el("fieldset"), where = [];
+            if (g.existing.length) where.push("já existe no inventário");
+            if (g.rows.length > 1) where.push("repetido no ficheiro, linhas " + g.rows.map(function (r) { return r.line; }).join(", "));
+            f.appendChild(el("legend", null, "Número " + g.number + ": " + where.join(" e ")));
+            function option(value, text) {
+                var l = el("label"), input = document.createElement("input");
+                input.type = "radio";
+                input.name = "imp-" + gi;
+                input.checked = g.choice === value;
+                input.onchange = function () { g.choice = value; changed(); };
+                l.appendChild(input);
+                l.appendChild(el("span", null, text));
+                f.appendChild(l);
+                radios.push({ group: g, value: value, input: input });
+            }
+            option("none", g.existing.length ? "Manter o atual: " + g.existing.map(describe).join(" / ") : "Não importar nenhuma");
+            if (g.existing.length > 1) {
+                f.appendChild(el("p", "empty", "Há " + g.existing.length + " itens com este número no inventário, por isso não é possível substituir."));
+            } else g.rows.forEach(function (r, ri) {
+                option(ri, (g.existing.length ? "Substituir pela linha " : "Usar a linha ") + r.line + ": " + describe(r));
+            });
+            box.appendChild(f);
+        });
+        d.appendChild(box);
+        return d;
+    }
+
+    function readyBlock(job) {
+        var d = el("details", "imp-block");
+        d.appendChild(el("summary", null, "Ver " + plural(job.ready.length, "item novo", "itens novos")));
+        var box = el("div", "imp-scroll"), table = el("table"), head = el("tr"), body = el("tbody");
+        ["Linha", "Número", "Nome", "Prateleira", "Descrição"].forEach(function (t) { head.appendChild(el("th", null, t)); });
+        body.appendChild(head);
+        job.ready.forEach(function (r) {
+            var tr = el("tr");
+            [r.line, r.number, r.name, r.shelf, r.description].forEach(function (v) { tr.appendChild(el("td", null, v)); });
+            body.appendChild(tr);
+        });
+        table.appendChild(body);
+        box.appendChild(table);
+        d.appendChild(box);
+        return d;
+    }
+
+    function renderPreview() {
+        var job = imp, box = $("imp-panel");
+        box.textContent = "";
+        box.hidden = false;
+        box.appendChild(el("h3", null, "Pré-visualização: " + job.file));
+        box.appendChild(el("p", null, plural(job.ready.length, "item novo", "itens novos") + " · " +
+            plural(job.repeated.length, "número repetido", "números repetidos") + " · " +
+            plural(job.problems.length, "linha com problemas", "linhas com problemas") + ". Ainda nada foi gravado."));
+        if (job.notes.length) box.appendChild(listBlock("Avisos", job.notes));
+        if (job.problems.length) box.appendChild(listBlock("Linhas que não serão importadas (" + job.problems.length + ")", job.problems, "bad"));
+        var status = el("p", "imp-status"), go = button("primary", "", runImport);
+        function changed() {
+            var plan = importPlan(job), parts = [];
+            if (plan.inserts.length) parts.push("Importar " + plural(plan.inserts.length, "item", "itens"));
+            if (plan.replaces.length) parts.push((parts.length ? "e substituir " : "Substituir ") + plan.replaces.length);
+            go.textContent = parts.join(" ") || "Nada para importar";
+            go.disabled = !parts.length || plan.undecided > 0;
+            status.textContent = plan.undecided ? "Falta escolher em " + plural(plan.undecided, "número repetido", "números repetidos") + "."
+                : plan.replaces.length ? "Vai alterar no inventário os números: " + plan.replaces.map(function (r) { return r.row.number; }).join(", ") + "." : "";
+        }
+        if (job.repeated.length) box.appendChild(repeatedBlock(job, changed));
+        if (job.same.length) box.appendChild(listBlock("Já existem e são iguais (nada a fazer)", [job.same.join(", ")]));
+        if (job.ready.length) box.appendChild(readyBlock(job));
+        box.appendChild(status);
+        var actions = el("div", "imp-actions");
+        actions.appendChild(go);
+        actions.appendChild(button("ghost", "Cancelar", resetImport));
+        box.appendChild(actions);
+        changed();
+        box.scrollIntoView({ block: "nearest" });
+    }
+
+    // ----- Gravação
+    async function runImport() {
+        var job = imp;
+        if (!job || job.saving || !canManage()) return;
+        var plan = importPlan(job);
+        if (plan.undecided) return;
+        job.saving = true;
+        function alive() { return imp === job && me && canManage(); }
+        $("imp-btn").disabled = true;
+        $("imp-panel").querySelectorAll("button, input").forEach(function (x) { x.disabled = true; });
+        say("imp-msg", "A verificar números...");
+
+        // O inventário pode ter mudado desde a pré-visualização
+        var now = await inventory(alive);
+        if (!alive()) return;
+        if (now.error) {
+            job.saving = false;
+            $("imp-btn").disabled = false;
+            renderPreview();
+            say("imp-msg", "Nada foi importado: " + failReason(now.error) + ".", true);
+            return;
+        }
+        var rep = { inserted: [], replaced: [], skipped: [], failed: [], unknown: [] };
+        job.repeated.forEach(function (g) {
+            if (g.choice === "none") rep.skipped.push([g.existing.length ? "Mantido o que já existia" : "Escolheu não importar", g.number]);
+        });
+        job.same.forEach(function (num) { rep.skipped.push(["Já existia igual", num]); });
+        var numbers = byNumber(now.data), ids = new Map();
+        now.data.forEach(function (i) { ids.set(i.id, i); });
+        var inserts = plan.inserts.filter(function (r) {
+            if (!numbers.has(r.number)) return true;
+            rep.skipped.push(["Adicionado por outra pessoa entretanto, não foi alterado", r.number]);
+        });
+        var replaces = plan.replaces.filter(function (x) {
+            var cur = ids.get(x.item.id);
+            if (cur && JSON.stringify(cur) === JSON.stringify(x.item)) return true;
+            rep.skipped.push(["O item mudou ou foi apagado entretanto, não foi substituído", x.row.number]);
+        });
+
+        // Ao primeiro erro para; "unsure" são os pedidos que falharam mas podem ter chegado à base de dados
+        var error = null, unsure = [], done = 0, total = inserts.length + replaces.length;
+        while (inserts.length && !error) {
+            var part = inserts.splice(0, IMPORT_BATCH);
+            say("imp-msg", "A gravar " + done + " de " + total + "...");
+            var ins = await sb.from("items").insert(part.map(function (r) {
+                return { name: r.name, number: r.number, shelf: r.shelf, description: r.description, created_by: me.id };
+            }));
+            if (!alive()) return;
+            if (ins.error) { error = ins.error; part.forEach(function (r) { unsure.push({ row: r }); }); }
+            else part.forEach(function (r) { rep.inserted.push(r.number); });
+            done += part.length;
+        }
+        while (replaces.length && !error) {
+            var group = replaces.splice(0, 5);
+            say("imp-msg", "A gravar " + done + " de " + total + "...");
+            var results = await Promise.all(group.map(function (x) {
+                var upd = { name: x.row.name, shelf: x.row.shelf };
+                if (job.hasDesc) upd.description = x.row.description;
+                return sb.from("items").update(upd).eq("id", x.item.id).select("id");
+            }));
+            if (!alive()) return;
+            results.forEach(function (r, i) {
+                if (r.error) { error = r.error; unsure.push(group[i]); }
+                else if (!r.data.length) rep.failed.push(["Não foi substituído: já não existe ou não tem permissão", group[i].row.number]);
+                else rep.replaced.push(group[i].row.number);
+            });
+            done += group.length;
+        }
+        if (unsure.length) {
+            say("imp-msg", "A confirmar o que ficou gravado...");
+            var after = await inventory(alive);
+            if (!alive()) return;
+            var stored = after.error ? null : byNumber(after.data);
+            unsure.forEach(function (x) {
+                var num = x.row.number;
+                if (!stored) { rep.unknown.push(num); return; }
+                var ok = (stored.get(num) || []).some(function (i) {
+                    return (x.item ? i.id === x.item.id : i.created_by === me.id) && sameItem(i, x.row, job.hasDesc);
+                });
+                if (ok) (x.item ? rep.replaced : rep.inserted).push(num);
+                else rep.failed.push(["Não foi gravado: " + failReason(error), num]);
+            });
+        }
+        inserts.forEach(function (r) { rep.failed.push(["Não chegou a ser enviado", r.number]); });
+        replaces.forEach(function (x) { rep.failed.push(["Não chegou a ser substituído", x.row.number]); });
+
+        imp = null;
+        $("imp-btn").disabled = false;
+        say("imp-msg", "");
+        renderReport(job, rep);
+        notify({ type: "data" });
+        loadItems();
+    }
+    async function inventory(isCurrent) {
+        var err = await authError();
+        return err ? { error: err } : fetchAllItems(isCurrent, IMPORT_COLS);
+    }
+
+    function failReason(e) {
+        if (e.code === "42501") return "sem permissão";
+        if (e.code === "23505") return "o número já existe";
+        return /fetch|network|load failed/i.test(e.message) ? "sem ligação" : e.message;
+    }
+    // [["motivo", "101"], ["motivo", "102"]] → ["motivo: 101, 102"]
+    function byReason(list) {
+        var m = new Map();
+        list.forEach(function (x) { m.set(x[0], (m.get(x[0]) || []).concat(x[1])); });
+        return Array.from(m, function (x) { return x[0] + ": " + x[1].join(", ") + "."; });
+    }
+    function renderReport(job, rep) {
+        var box = $("imp-panel"), bad = rep.failed.length || rep.unknown.length;
+        box.textContent = "";
+        box.appendChild(el("h3", null, bad ? "Importação incompleta" : "Importação concluída"));
+        box.appendChild(el("p", null, "Inseridos: " + rep.inserted.length + " · Substituídos: " + rep.replaced.length +
+            " · Ignorados: " + (rep.skipped.length + job.problems.length) + " · Falharam: " + rep.failed.length +
+            (rep.unknown.length ? " · Por confirmar: " + rep.unknown.length : "")));
+        if (rep.unknown.length) box.appendChild(listBlock("Por confirmar: sem ligação para saber se ficaram gravados", [rep.unknown.join(", ")], "bad"));
+        if (rep.failed.length) box.appendChild(listBlock("Falharam", byReason(rep.failed), "bad"));
+        if (bad) box.appendChild(el("p", "empty", "Pode importar outra vez o mesmo ficheiro: os itens já gravados são reconhecidos e não se repetem."));
+        if (rep.replaced.length) box.appendChild(listBlock("Substituídos", [rep.replaced.join(", ")]));
+        if (rep.skipped.length || job.problems.length) box.appendChild(listBlock("Ignorados", byReason(rep.skipped).concat(job.problems)));
+        var actions = el("div", "imp-actions");
+        actions.appendChild(button("ghost", "Fechar", resetImport));
+        box.appendChild(actions);
+        box.scrollIntoView({ block: "nearest" });
+    }
 
     // ---------- Utilizadores (só admin) ----------
     async function loadUsers() {
