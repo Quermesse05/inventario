@@ -520,24 +520,87 @@ select {
   margin-bottom: 4px;
 }
 
+/* Avisos (ex.: "Já saiu: Bola") */
+.msg:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 12px 16px;
+  background: #eef4e4;
+  border: 1px solid #c9d8b4;
+  border-left: 5px solid var(--accent);
+  border-radius: 12px;
+  box-shadow: 0 2px 10px rgba(80, 70, 20, 0.08);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+#app-msg:not(:empty) {
+  margin: 0 0 16px; /* fica por cima dos separadores */
+}
+.msg:not(:empty)::before {
+  content: "✓";
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.9rem;
+}
+.msg.info:not(:empty)::before {
+  content: "i";
+}
+.msg.busy:not(:empty) {
+  background: #fffbe6;
+  border-color: var(--line);
+  border-left-color: #f0c020;
+  color: var(--ink);
+}
+.msg.busy:not(:empty)::before {
+  content: "…";
+  background: #f0c020;
+  color: var(--ink);
+}
+.msg.error:not(:empty) {
+  background: #fdf0ec;
+  border-color: #eac3b8;
+  border-left-color: var(--danger);
+}
+.msg.error:not(:empty)::before {
+  content: "!";
+  background: var(--danger);
+}
+
 /* ---------- Mobile ---------- */
 @media (max-width: 560px) {
   main {
     padding: 14px 12px 40px;
   }
   header.top {
-    gap: 8px;
-    margin-bottom: 12px;
+    position: relative;
+    z-index: 30; /* garante que o dropdown fica por cima do conteúdo */
+    flex-wrap: nowrap; /* mantém logo e avatar na mesma linha */
+    align-items: center;
   }
   .brand {
-    gap: 10px;
+    min-width: 0; /* permite o .brand encolher dentro do flex */
+    flex: 1 1 auto;
   }
   .logo {
     width: 52px;
     height: 52px;
   }
   h1 {
-    font-size: 1.05rem;
+    white-space: normal; /* deixa o título quebrar linha */
+    font-size: 1rem;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    min-width: 0;
   }
   .row {
     grid-template-columns: 1fr;
@@ -548,10 +611,29 @@ select {
     position: relative;
     gap: 6px;
     padding: 4px;
+    flex: 0 0 auto;
   }
   #user-bar .avatar {
-    width: 36px;
-    height: 36px;
+    position: relative;
+    width: 44px;
+    height: 44px;
+  }
+  /* seta: indica que o avatar abre o perfil */
+  #user-bar .avatar::after {
+    content: "";
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--card)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%233a3a38' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 3.5 5 6.5 8 3.5'/%3E%3C/svg%3E")
+      center / 10px no-repeat;
+  }
+  #user-bar.open .avatar::after {
+    transform: rotate(180deg);
   }
   #user-bar .ghost {
     padding: 8px 12px;
@@ -560,9 +642,12 @@ select {
     display: none;
     position: absolute;
     right: 0;
+    left: auto;
     top: calc(100% + 8px);
     z-index: 20;
-    min-width: 210px;
+    min-width: 0;
+    width: max-content;
+    max-width: calc(100vw - 24px);
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
@@ -583,6 +668,12 @@ select {
   }
 
   /* geral */
+  button {
+    min-height: 44px; /* área de toque confortável */
+  }
+  .pw input {
+    min-height: 48px; /* para caber o botão Mostrar */
+  }
   section,
   #app > section {
     padding: 16px;
